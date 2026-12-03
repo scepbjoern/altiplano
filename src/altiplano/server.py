@@ -440,11 +440,13 @@ async def update_task(
     priority: int | None = None,
     start_date: str | None = None,
     end_date: str | None = None,
+    due_date: str | None = None,
 ) -> dict:
     """Update a task. Only the fields you pass are changed. Use `done` to open/close it.
 
     `start_date` and `end_date` are ISO 8601 datetimes marking the window you
-    plan to work on the task (start work / finish work).
+    plan to work on the task (start work / finish work). Set `due_date` to an
+    ISO 8601 datetime with timezone to set or reschedule the deadline.
     """
     # Build dict of only caller-supplied changes (non-None values).
     changes: dict[str, Any] = {}
@@ -460,6 +462,8 @@ async def update_task(
         changes["start_date"] = start_date
     if end_date is not None:
         changes["end_date"] = end_date
+    if due_date is not None:
+        changes["due_date"] = due_date
     if not changes:
         raise ValueError("No fields to update")
 
@@ -475,8 +479,14 @@ async def update_task(
         "start_date": task.get("start_date"),
         "end_date": task.get("end_date"),
     }
-    if "updated" in task:
-        payload["updated"] = task["updated"]
+    # Vikunja schreibt auch diese Werte beim Task-Update neu.
+    for field in (
+        "reminders", "assignees", "repeat_after", "repeat_mode", "hex_color",
+        "percent_done", "project_id", "bucket_id", "cover_image_attachment_id",
+        "is_favorite", "updated",
+    ):
+        if field in task:
+            payload[field] = task[field]
     payload.update(changes)
 
     return await _request("POST", f"/tasks/{task_id}", json=payload)

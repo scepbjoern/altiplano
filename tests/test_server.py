@@ -387,6 +387,41 @@ async def test_tool_update_task(mock_request):
 
 
 @pytest.mark.anyio
+async def test_update_task_deadline_schema():
+    tools = {tool.name: tool for tool in await mcp.list_tools()}
+    schema = tools["update_task"].inputSchema
+    assert schema["properties"]["due_date"] == tools["create_task"].inputSchema["properties"]["due_date"]
+    assert "due_date" not in schema["required"]
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("previous_deadline", [None, "2026-12-03T18:00:00+01:00"])
+@patch("altiplano.server._request", new_callable=AsyncMock)
+async def test_update_task_deadline(mock_request, previous_deadline):
+    from unittest.mock import call
+
+    current = {
+        "title": "Testaufgabe", "description": "Beschreibung", "done": False,
+        "priority": 4, "due_date": previous_deadline, "start_date": "2026-12-01T08:00:00Z",
+        "end_date": "2026-12-02T16:00:00Z", "updated": "2026-12-02T17:00:00Z",
+        "reminders": [{"reminder": "2026-12-03T08:00:00Z"}], "assignees": [{"id": 3}],
+        "project_id": 12, "bucket_id": 5, "repeat_mode": 0, "repeat_after": 86400,
+        "percent_done": 0.5, "hex_color": "abcdef", "cover_image_attachment_id": 7,
+        "is_favorite": True,
+    }
+    deadline = "2026-12-04T09:45:00+01:00"
+    expected = {**current, "due_date": deadline}
+    mock_request.side_effect = [{"id": 42, **current}, {"id": 42, **expected}]
+
+    await mcp.call_tool("update_task", {"task_id": 42, "due_date": deadline})
+
+    assert mock_request.await_args_list == [
+        call("GET", "/tasks/42"),
+        call("POST", "/tasks/42", json=expected),
+    ]
+
+
+@pytest.mark.anyio
 @patch("altiplano.server._request", new_callable=AsyncMock)
 async def test_tool_update_task_partial(mock_request):
     """Test that update_task sends title even when only changing other fields."""
@@ -398,7 +433,7 @@ async def test_tool_update_task_partial(mock_request):
                 "description": "Old description",
                 "done": False,
                 "priority": 0,
-                "due_date": None,
+                "due_date": "2026-12-03T18:00:00+01:00",
                 "start_date": None,
                 "end_date": None,
                 "updated": "2023-01-01T00:00:00Z"
@@ -417,7 +452,7 @@ async def test_tool_update_task_partial(mock_request):
             "description": "New description",
             "done": False,
             "priority": 0,
-            "due_date": None,
+            "due_date": "2026-12-03T18:00:00+01:00",
             "start_date": None,
             "end_date": None,
             "updated": "2023-01-01T00:00:00Z",
