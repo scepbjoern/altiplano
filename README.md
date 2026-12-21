@@ -1,3 +1,6 @@
+> [!NOTE]
+> **This fork is archived as of December 21, 2026.** I now use [Vikunja’s native MCP server](https://vikunja.io/help/mcp/) and no longer need this separate integration. I have stopped maintaining this fork. The original [Altiplano project](https://github.com/aichholzer/altiplano) is independent of this decision.
+
 ![Altiplano](https://github.com/aichholzer/altiplano/blob/a045975ddd6b59f7c690fa5507a4f55a893c5ab8/banner.png)
 
 # Altiplano
